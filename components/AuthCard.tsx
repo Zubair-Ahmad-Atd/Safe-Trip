@@ -57,6 +57,7 @@ export default function AuthCard() {
   return (
     <form className="card authcard" onSubmit={submit} id="login">
       <h2>{title}</h2>
+      {mode !== "forgot" && typeof location !== "undefined" && location.search.includes("code=") && <p className="alertbox amberbox">Aap ka code mehfooz hai. Account bante hi khud jur jayein ge.</p>}
       {mode === "forgot" && <p className="muted small">Apni email likhein, hum naya password banane ka link bhejenge.</p>}
       {mode === "signup" && <label>Aap ka naam<input name="name" required maxLength={60} autoComplete="name" /></label>}
       <label>Email<input name="email" type="email" autoComplete="email" required /></label>
@@ -73,9 +74,9 @@ export default function AuthCard() {
         </label>
       )}
       {mode === "login" && <button type="button" className="link right" onClick={() => go("forgot")}>Password bhool gaye?</button>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <p className="alertbox" role="alert">{error}</p>}
       {note && <p className="note" role="status">{note}</p>}
-      <button className="primary" disabled={busy}>
+      <button className="btn primary lg" disabled={busy}>
         {busy ? "Ruk jaiye..." : mode === "signup" ? "Account banayein" : mode === "login" ? "Login" : "Link bhejein"}
       </button>
       <p className="switch">

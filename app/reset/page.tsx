@@ -41,22 +41,22 @@ export default function Reset() {
 
   return (
     <main className="auth">
-      <div className="brand"><Logo size={52} onDark /><h1>Naya password</h1></div>
+      <div className="auth-b"><Logo size={44} /><h1>Naya password</h1></div>
       <div className="card authcard">
         {done ? (
           <>
             <p className="note">Password badal gaya. Ab app ya website mein naye password se login karein.</p>
-            <a className="primary" href="/">Website kholein</a>
+            <a className="btn primary" href="/">Website kholein</a>
           </>
         ) : ready ? (
           <form onSubmit={submit} className="stack">
             <label>Naya password<input name="a" type="password" minLength={8} autoComplete="new-password" required /></label>
             <label>Dobara likhein<input name="b" type="password" minLength={8} autoComplete="new-password" required /></label>
-            {error && <p className="error" role="alert">{error}</p>}
-            <button className="primary" disabled={busy}>{busy ? "Ruk jaiye..." : "Password badlein"}</button>
+            {error && <p className="alertbox" role="alert">{error}</p>}
+            <button className="btn primary" disabled={busy}>{busy ? "Ruk jaiye..." : "Password badlein"}</button>
           </form>
         ) : error ? (
-          <><p className="error">{error}</p><a className="primary" href="/">Wapas</a></>
+          <><p className="alertbox">{error}</p><a className="btn primary" href="/">Wapas</a></>
         ) : (
           <p className="muted">Link check ho raha hai...</p>
         )}

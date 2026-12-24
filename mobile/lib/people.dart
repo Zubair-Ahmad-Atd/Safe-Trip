@@ -10,14 +10,14 @@ import 'theme.dart';
 import 'widgets.dart';
 
 /// Jin logon ka main khayal rakhta hoon, un ka live haal.
-class AfradTab extends StatefulWidget {
-  const AfradTab({super.key, required this.onChanged});
+class PeopleView extends StatefulWidget {
+  const PeopleView({super.key, required this.onChanged});
   final VoidCallback onChanged;
   @override
-  State<AfradTab> createState() => _AfradTabState();
+  State<PeopleView> createState() => _PeopleViewState();
 }
 
-class _AfradTabState extends State<AfradTab> {
+class _PeopleViewState extends State<PeopleView> {
   List<Map<String, dynamic>>? people;
   List<String> invites = [];
   String? error;
@@ -121,7 +121,9 @@ class _AfradTabState extends State<AfradTab> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          FilledButton.icon(onPressed: () => enterCode(), icon: const Icon(Icons.add), label: const Text('Kisi ka code dal kar jurein')),
+          const Text('Kisi ne aap ko code bheja hai? Yahan dalein aur us ka safar live dekhein.', style: TextStyle(color: muted)),
+          const SizedBox(height: 14),
+          FilledButton.icon(onPressed: () => enterCode(), icon: const Icon(Icons.key_outlined, size: 20), label: const Text('Code dalein')),
           const SizedBox(height: 16),
           for (final who in invites)
             Card(

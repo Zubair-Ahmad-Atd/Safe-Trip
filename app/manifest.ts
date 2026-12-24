@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Safar mein aap ke apno ki nazar.",
     start_url: "/",
     display: "standalone",
-    background_color: "#14213D",
-    theme_color: "#14213D",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }],
   };
 }

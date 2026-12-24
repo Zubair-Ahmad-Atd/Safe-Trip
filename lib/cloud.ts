@@ -59,6 +59,7 @@ export function cloud(): SupabaseClient {
   return client;
 }
 
+// APK isi website se milti hai (public/nigehban.apk).
 export const APK_URL = process.env.NEXT_PUBLIC_APK_URL || "/nigehban.apk";
 
 export const clock = (iso: string) =>

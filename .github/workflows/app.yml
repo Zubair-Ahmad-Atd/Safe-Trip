@@ -1,0 +1,33 @@
+# App ka code har push par check hota hai: analyze, tests aur poori APK build.
+# Release wali APK apni signing key ke saath local banti hai aur public/ mein rakhi jati hai (README dekhein).
+name: Android app
+on:
+  push:
+    paths: ["mobile/**", ".github/workflows/app.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings lib test
+      - run: flutter test
+      # Asli settings ke baghair, sirf ye dekhne ko ke APK banti hai.
+      - run: flutter build apk --release --dart-define-from-file=env.example.json

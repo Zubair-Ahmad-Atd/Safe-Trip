@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { ago, cloud, explain, REASONS, when, type Person, type Trip } from "@/lib/cloud";
+import { BellRing, CircleHelp, Eye, History, KeyRound, Plus, Smartphone, User } from "lucide-react";
 import TripView from "@/components/TripView";
+import type { Tab } from "@/components/TripPanel";
+import Tour, { useTour, type TourStep } from "@/components/Tour";
 import Logo from "@/components/Logo";
 import AccountMenu from "@/components/AccountMenu";
 
@@ -35,6 +38,8 @@ export default function Dashboard({ session }: { session: Session }) {
   const [error, setError] = useState<string | null>(null);
   const [linking, setLinking] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("haal");
+  const [adding, setAdding] = useState(false);
   const known = useRef<Map<string, string> | null>(null);
 
   const loadPeople = useCallback(async () => {
@@ -62,6 +67,7 @@ export default function Dashboard({ session }: { session: Session }) {
     if (fresh) {
       setPicked(fresh.id);
       setTripId(fresh.trip_id);
+      setTab("haal");
       siren();
       if ("Notification" in window && Notification.permission === "granted") {
         try {
@@ -112,11 +118,12 @@ export default function Dashboard({ session }: { session: Session }) {
     setLinking(true);
     const { data, error } = await cloud().rpc("link_contact", { invite: code });
     setLinking(false);
-    if (error) return setToast(error.message);
+    if (error) return setToast(explain(error.message));
     const rows = await loadPeople();
     const added = rows.find((r) => r.name === data);
-    if (added) setPicked(added.id);
-    setToast(`Aap ${data} ke nigehban ban gaye. Un ka safar baayein taraf nazar aayega.`);
+    setAdding(false);
+    if (added) { setPicked(added.id); setTripId(null); }
+    setToast(`Aap ${data} ke nigehban ban gaye. Un ka safar ab yahan nazar aayega.`);
   }
 
   useEffect(() => {
@@ -128,101 +135,129 @@ export default function Dashboard({ session }: { session: Session }) {
   const trip = trips?.find((t) => t.id === tripId) ?? trips?.find((t) => t.status !== "ended") ?? trips?.[0];
   const alarm = people?.some((p) => p.status === "emergency");
   const pickedName = picked === ME ? "Aap" : people?.find((p) => p.id === picked)?.name ?? "";
+  // Bilkul naya user: na kisi ka nigehban, na apna koi safar.
+  const fresh = people?.length === 0 && trips?.length === 0;
 
   useEffect(() => {
     document.title = alarm ? "EMERGENCY · Nigehban" : "Nigehban";
   }, [alarm]);
 
+  const tour = useTour(trip ? "safar" : "shuru", !!people && !!trips);
+  const steps: TourStep[] = trip ? [
+    { target: "people", title: "Jin par aap ki nazar hai", body: "Har shakhs ka taza haal yahan hai. Hara nishan: safar mein. Laal: alert. Naam dabayein to un ka safar khul jata hai." },
+    { target: "status", title: "Ek nazar mein haal", body: "Sab theek hai ya khatra, aur kyun. Alert par ye patti laal ho jati hai, siren bajta hai aur Police 15 ka button aata hai." },
+    { target: "map", title: "Live location", body: "Phone har 10 second mein apni jagah bhejta hai. Naqsha hamesha samne rehta hai, chahe aap kuch bhi khol lein." },
+    { target: "tab-photo", title: "Photos aur awaaz", body: "Alert lagte hi phone khud photo aur 10 second ke audio bhejta hai. Phone chhin jaye tab bhi ye yahan mehfooz hain.", before: () => setTab("photo") },
+    { target: "tab-report", title: "AI report", body: "Ek button se saaf report: kya hua, hulya, gaari. Print karein ya WhatsApp par bhejein.", before: () => setTab("report") },
+    { target: "code", title: "Kisi aur ko jorna hai?", body: "Wo app mein aap ko add karein ge to 8 harf ka code milega. Wo code yahan dalein.", before: () => setTab("haal") },
+  ] : [
+    { title: "Nigehban mein khush aamdeed", body: "Do log hote hain: safar karne wala (app par) aur ghar wala (yahan ya app par). Aaiye dekhein aap ko kya karna hai." },
+    { target: "guard", title: "Aap ghar wale hain?", body: "Safar karne wala app mein aap ko add karta hai aur 8 harf ka code bhejta hai. Wo code yahan dalein, bas." },
+    { target: "traveller", title: "Aap safar karte hain?", body: "Safar phone ki app se shuru hota hai. App lagayein aur isi email se login karein." },
+    { target: "demo", title: "Bina khatre ke azmayein", body: "Demo mein farzi safar par dekhein ke alert, photos, awaaz aur report kaise aate hain." },
+    { target: "alerts", title: "Alert ki ijazat dein", body: "Browser notification on karein, taake doosre tab mein hon tab bhi khabar mile." },
+  ];
+
+  function pick(id: string) { setPicked(id); setTripId(null); setTab("haal"); }
+
   return (
-    <div className="shell">
-      <header className="top">
-        <div className="logo"><Logo size={28} onDark /> <strong>Nigehban</strong></div>
-        <span className="who">{myName || session.user.email}</span>
-        <NotifyButton />
-        <AccountMenu />
+    <div className={`shell ${alarm ? "alarm" : ""}`}>
+      <header className="nav app-nav">
+        <a className="brand" href="/"><Logo size={24} /> <span>Nigehban</span></a>
+        <nav>
+          <NotifyButton />
+          <button className="btn" onClick={tour.start}><CircleHelp size={16} /> Guide</button>
+          <AccountMenu name={myName || session.user.email || ""} />
+        </nav>
       </header>
       {toast && <div className="toast" role="status">{toast}</div>}
-      {error && <p className="banner-error" role="alert">{error}</p>}
-      <div className="columns">
-        <aside>
-          <CodeBox busy={linking} onLink={link} />
-          {invites.map((who) => (
-            <p key={who} className="invite">
-              <b>{who}</b> ne aap ko add kiya hai. Email mein aaya code upar dalein.
-            </p>
-          ))}
-          <h2 className="side-h">Jin ka aap khayal rakhte hain</h2>
-          {people?.length === 0 && <p className="muted small">Abhi koi nahi. Jab koi aap ko Nigehban app mein add kare, us ka code upar dalein.</p>}
-          <nav aria-label="Log">
-            {people?.map((p) => (
-              <button key={p.id} className={`person ${p.status ?? "none"}`} aria-current={picked === p.id} onClick={() => { setPicked(p.id); setTripId(null); }}>
-                <span className="dot" aria-hidden />
-                <span className="p-body">
-                  <b>{p.name}</b>
-                  <small>
-                    {p.status === "emergency" ? REASONS[p.reason ?? ""] ?? "Khatra"
-                      : p.status === "active" ? `Safar mein · ${ago(p.last_seen!)}`
-                      : p.trip_id ? `Safar khatam · ${p.ended_at ? when(p.ended_at) : ""}` : "Abhi koi safar nahi"}
-                  </small>
-                </span>
-              </button>
-            ))}
-            <button className="person me" aria-current={picked === ME} onClick={() => { setPicked(ME); setTripId(null); }}>
-              <span className="dot" aria-hidden />
-              <span className="p-body"><b>Mera apna safar</b><small>Aap ke safar aur saboot</small></span>
+      {error && <p className="alertbox bar" role="alert">{error}</p>}
+
+      <aside className="people" data-tour="people" aria-label="Log">
+        <h2>Main nazar rakhta hoon</h2>
+        <div className="people-l">
+          {!people && <><span className="skel" /><span className="skel w80" /></>}
+          {people?.map((p) => (
+            <button key={p.id} className={`person ${p.status ?? "none"}`} aria-current={picked === p.id} onClick={() => pick(p.id)}>
+              <span className="face">{p.name.slice(0, 1).toUpperCase()}<i /></span>
+              <span className="who">
+                <b>{p.name}</b>
+                <small>{p.status === "emergency" ? "Alert: khatra" : p.status === "active" ? `Safar mein, ${ago(p.last_seen!)}` : p.trip_id ? "Safar khatam" : "Koi safar nahi"}</small>
+              </span>
             </button>
-          </nav>
-        </aside>
-        <section className="main">
-          {trips && !trip && (
-            <div className="card empty">
-              <h1>{picked === ME ? "Aap ka abhi koi safar nahi" : `${pickedName} ka abhi koi safar nahi`}</h1>
-              <p className="muted">
-                {picked === ME
-                  ? "Nigehban app mein safar shuru karein. Wo yahan khud nazar aayega."
-                  : "Jab wo safar shuru karein ge, ye page khud update ho jayega. Khatre mein yahan laal alert aur awaaz aayegi."}
-              </p>
+          ))}
+          <button className="person add" data-tour="code" onClick={() => setAdding(true)}><span className="face"><Plus size={16} /></span><span className="who"><b>Code dalein</b><small>Kisi ka khayal rakhein</small></span></button>
+        </div>
+        <h2 className="mine-h">Mera safar</h2>
+        <button className="person" aria-current={picked === ME} onClick={() => pick(ME)}>
+          <span className="face"><User size={16} /></span><span className="who"><b>Mera apna</b><small>Aap ke safar aur saboot</small></span>
+        </button>
+      </aside>
+
+      <main className="stage">
+        {invites.map((who) => (
+          <p key={who} className="alertbox amberbox"><b>{who}</b> ne aap ko add kiya hai. Un se 8 harf ka code lein. <button className="link" onClick={() => setAdding(true)}>Code dalein</button></p>
+        ))}
+        {!trips && <div className="card"><span className="skel" /><span className="skel w80" /><span className="skel w60" /></div>}
+        {fresh && (
+          <div className="welcome">
+            <h1>Aap yahan kis liye hain?</h1>
+            <p>Ek raasta chunein. Dono bhi kar sakte hain.</p>
+            <div className="paths">
+              <section data-tour="guard">
+                <Eye size={20} /><h2>Kisi ka khayal rakhna hai</h2>
+                <p>Safar karne wala aap ko app se 8 harf ka code bhejta hai. Wo yahan likhein.</p>
+                <CodeForm busy={linking} onLink={link} id="code-home" />
+              </section>
+              <section data-tour="traveller">
+                <Smartphone size={20} /><h2>Main khud safar karta hoon</h2>
+                <p>App lagayein, isi email se login karein, aur ghar walon ko jorein.</p>
+                <a className="btn primary" href="/download">App install karein</a>
+              </section>
             </div>
-          )}
-          {trip && <TripView key={trip.id} trip={trip} mine={trip.user_id === myId} onChange={() => { loadTrips(); loadPeople(); }} />}
-          {trips && trips.length > 1 && (
-            <details className="history">
-              <summary>Pichle safar ({trips.length})</summary>
-              <ul>
-                {trips.map((t) => (
-                  <li key={t.id}>
-                    <button className={`hist ${t.status}`} aria-current={t.id === trip?.id} onClick={() => setTripId(t.id)}>
-                      <span>{when(t.started_at)}</span>
-                      <span>{t.destination || "Manzil nahi likhi"}</span>
-                      <span className="hs">{t.status === "emergency" ? "Alert" : t.emergency_at ? "Alert laga tha" : t.status === "active" ? "Jaari" : "Khairiyat"}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </section>
-      </div>
+            <p className="fine" data-tour="demo">Pehle dekhna hai ke kaise chalta hai? <a href="/demo">Demo kholein</a></p>
+          </div>
+        )}
+        {!fresh && trips && !trip && (
+          <div className="zero big">
+            <History size={22} />
+            <h3>{picked === ME ? "Aap ka abhi koi safar nahi" : `${pickedName} ka abhi koi safar nahi`}</h3>
+            <p>{picked === ME ? "App mein safar shuru karein, wo yahan khud nazar aayega." : "Jab wo safar shuru karein ge, ye page khud update hoga. Khatre mein laal alert aur siren aayega."}</p>
+            {picked === ME && <a className="btn" href="/download">App install karein</a>}
+          </div>
+        )}
+        {trip && <TripView key={trip.id} trip={trip} mine={trip.user_id === myId} tab={tab} setTab={setTab} onChange={() => { loadTrips(); loadPeople(); }} />}
+        {trips && trips.length > 1 && trip && (
+          <label className="history"><History size={15} /> Pichle safar
+            <select value={trip.id} onChange={(e) => { setTripId(e.target.value); setTab("haal"); }}>
+              {trips.map((t) => <option key={t.id} value={t.id}>{when(t.started_at)} · {t.destination || "Manzil nahi likhi"} · {t.status === "emergency" ? "Alert" : t.emergency_at ? "Alert laga tha" : t.status === "active" ? "Jaari" : "Khairiyat"}</option>)}
+            </select>
+          </label>
+        )}
+      </main>
+
+      {adding && (
+        <div className="veil" onClick={() => setAdding(false)}>
+          <div className="modal" role="dialog" aria-modal="true" aria-labelledby="add-t" onClick={(e) => e.stopPropagation()}>
+            <KeyRound size={20} /><h2 id="add-t">Kisi ka code dalein</h2>
+            <p>Code unhein app mein milta hai: Afrad &gt; Mujhe dekhte hain &gt; Nigehban add karein.</p>
+            <CodeForm busy={linking} onLink={link} id="code-modal" focus />
+            <button className="btn ghosted" onClick={() => setAdding(false)}>Wapas</button>
+          </div>
+        </div>
+      )}
+      <Tour steps={steps} open={tour.open} onClose={tour.close} />
     </div>
   );
 }
 
-function CodeBox({ busy, onLink }: { busy: boolean; onLink: (code: string) => void }) {
+function CodeForm({ busy, onLink, id, focus }: { busy: boolean; onLink: (code: string) => void; id: string; focus?: boolean }) {
   const [code, setCode] = useState("");
   return (
-    <form
-      className="codebox"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (code.trim()) onLink(code);
-        setCode("");
-      }}
-    >
-      <label htmlFor="code">Kisi ka code dalein</label>
-      <div className="row">
-        <input id="code" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCD2345" maxLength={12} autoComplete="off" spellCheck={false} />
-        <button className="primary small" disabled={busy || !code.trim()}>Jorein</button>
-      </div>
+    <form className="codeform" onSubmit={(e) => { e.preventDefault(); if (code.trim()) onLink(code); }}>
+      <label htmlFor={id} className="sr">8 harf ka code</label>
+      <input id={id} value={code} autoFocus={focus} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="ABCD2345" maxLength={12} autoComplete="off" spellCheck={false} />
+      <button className="btn primary" disabled={busy || !code.trim()}>{busy ? "Jor raha hai" : "Jorein"}</button>
     </form>
   );
 }
@@ -231,5 +266,5 @@ function NotifyButton() {
   const [state, setState] = useState("granted");
   useEffect(() => { if ("Notification" in window) setState(Notification.permission); }, []);
   if (state !== "default") return null;
-  return <button className="ghost" title="Emergency par notification bhejein" onClick={async () => setState(await Notification.requestPermission())}>Alert on karein</button>;
+  return <button className="btn" data-tour="alerts" title="Khatre par browser notification" onClick={async () => setState(await Notification.requestPermission())}><BellRing size={16} /> <span className="hide-s">Alert on karein</span></button>;
 }

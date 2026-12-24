@@ -4,7 +4,7 @@ import { useState } from "react";
 import { cloud, explain } from "@/lib/cloud";
 
 /** Header ka menu: logout aur account delete. */
-export default function AccountMenu() {
+export default function AccountMenu({ name }: { name: string }) {
   const [busy, setBusy] = useState(false);
 
   async function remove() {
@@ -32,8 +32,10 @@ export default function AccountMenu() {
 
   return (
     <details className="menu">
-      <summary className="ghost" aria-label="Account">Account</summary>
+      <summary className="face" aria-label="Account">{name.slice(0, 1).toUpperCase() || "?"}</summary>
       <div className="menu-list">
+        <p className="fine">{name}</p>
+        <a href="/download">App install karein</a>
         <a href="/privacy">Privacy Policy</a>
         <button onClick={() => cloud().auth.signOut()}>Logout</button>
         <button className="bad" disabled={busy} onClick={remove}>{busy ? "Delete ho raha hai..." : "Account delete karein"}</button>

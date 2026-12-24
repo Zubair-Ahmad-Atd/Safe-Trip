@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy Policy · Nigehban" };
 export default function Privacy() {
   return (
     <main className="doc">
-      <a className="logo dark" href="/"><Logo size={28} /> <b>Nigehban</b></a>
+      <a className="brand" href="/"><Logo size={28} /> <b>Nigehban</b></a>
       <h1>Privacy Policy</h1>
       <p className="muted">Aakhri tabdeeli: 25 December 2026</p>
 

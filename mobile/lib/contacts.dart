@@ -8,13 +8,14 @@ import 'theme.dart';
 import 'widgets.dart';
 
 /// Mere nigehban: jinhein mere khatre ki khabar jati hai.
-class ContactsPage extends StatefulWidget {
-  const ContactsPage({super.key});
+class ContactsView extends StatefulWidget {
+  const ContactsView({super.key, required this.onChanged});
+  final VoidCallback onChanged;
   @override
-  State<ContactsPage> createState() => _ContactsPageState();
+  State<ContactsView> createState() => _ContactsViewState();
 }
 
-class _ContactsPageState extends State<ContactsPage> {
+class _ContactsViewState extends State<ContactsView> {
   List<Map<String, dynamic>>? contacts;
   String? error;
 
@@ -42,6 +43,7 @@ class _ContactsPageState extends State<ContactsPage> {
     );
     if (added == null) return;
     await load();
+    widget.onChanged();
     if (mounted) share(added);
   }
 
@@ -52,6 +54,7 @@ class _ContactsPageState extends State<ContactsPage> {
     try {
       await cloud.from('contacts').delete().eq('id', c['id'] as int);
       await load();
+      widget.onChanged();
     } catch (e) {
       if (mounted) toast(context, explain(e), bad: true);
     }
@@ -71,28 +74,23 @@ class _ContactsPageState extends State<ContactsPage> {
   @override
   Widget build(BuildContext context) {
     final list = contacts;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mere nigehban')),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: navy, foregroundColor: Colors.white,
-        onPressed: add, icon: const Icon(Icons.person_add_alt_1), label: const Text('Nigehban add karein'),
-      ),
-      body: RefreshIndicator(
-        onRefresh: load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-          children: [
-            const Text('Khatre mein in sab ko foran khabar jati hai. Har ek ko us ka code bhejein; code dalte hi wo jur jate hain.',
-                style: TextStyle(color: muted)),
-            const SizedBox(height: 16),
-            if (error != null) ErrorText(error!),
-            if (list == null && error == null) const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: Spinner(color: navy))),
-            if (list != null && list.isEmpty)
-              const EmptyState(icon: Icons.group_add, title: 'Abhi koi nigehban nahi',
-                  body: 'Ammi, Abbu, bhai ya dost: jis par bharosa ho, use add karein. Aap 10 log tak add kar sakte hain.'),
-            for (final c in list ?? const <Map<String, dynamic>>[]) _ContactTile(c: c, onShare: () => share(c), onRemove: () => remove(c)),
-          ],
-        ),
+    return RefreshIndicator(
+      onRefresh: load,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          const Text('Khatre mein in sab ko foran khabar jati hai.', style: TextStyle(color: muted)),
+          const SizedBox(height: 14),
+          FilledButton.icon(onPressed: add, icon: const Icon(Icons.person_add_alt_1_outlined, size: 20), label: const Text('Nigehban add karein')),
+          const SizedBox(height: 16),
+          if (error != null) ErrorText(error!),
+          if (list == null && error == null) const Padding(padding: EdgeInsets.only(top: 40), child: Center(child: Spinner(color: navy))),
+          if (list != null && list.isEmpty)
+            const EmptyState(icon: Icons.group_add_outlined, title: 'Abhi koi nigehban nahi',
+                body: 'Ammi, Abbu, bhai ya dost ko add karein. Unhein 8 harf ka code bhejein, code dalte hi wo jur jayen ge.'),
+          for (final c in list ?? const <Map<String, dynamic>>[]) _ContactTile(c: c, onShare: () => share(c), onRemove: () => remove(c)),
+          const SizedBox(height: 24),
+        ],
       ),
     );
   }

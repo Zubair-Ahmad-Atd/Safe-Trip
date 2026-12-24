@@ -1,13 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-const navy = Color(0xFF14213D);
-const navySoft = Color(0xFF26324F);
+/// Naam purana hai, rang ab neutral kaala hai (web ke saath ek jaisa).
+const navy = Color(0xFF171717);
+const navySoft = Color(0xFF2B2B2B);
 const amber = Color(0xFFF5A623);
-const danger = Color(0xFFD64545);
-const ok = Color(0xFF0E8A5F);
-const paper = Color(0xFFF6F8FC);
-const ink = Color(0xFF14213D);
-const muted = Color(0xFF64748B);
+const danger = Color(0xFFD93036);
+const ok = Color(0xFF0B7A53);
+const paper = Color(0xFFFAFAFA);
+const ink = Color(0xFF171717);
+const muted = Color(0xFF5C5C5C);
+const line = Color(0xFFE6E6E6);
 
 ThemeData nigehbanTheme() {
   final scheme = ColorScheme.fromSeed(
@@ -21,13 +23,16 @@ ThemeData nigehbanTheme() {
     useMaterial3: true,
     colorScheme: scheme,
     scaffoldBackgroundColor: paper,
-    fontFamily: 'BeVietnamPro',
+    fontFamily: 'Geist',
     appBarTheme: const AppBarTheme(
-      backgroundColor: navy,
-      foregroundColor: Colors.white,
+      backgroundColor: Colors.white,
+      foregroundColor: ink,
+      surfaceTintColor: Colors.transparent,
+      shape: Border(bottom: BorderSide(color: line)),
       elevation: 0,
+      scrolledUnderElevation: 0,
       centerTitle: false,
-      titleTextStyle: TextStyle(fontFamily: 'BeVietnamPro', fontSize: 20, fontWeight: FontWeight.w600, color: Colors.white),
+      titleTextStyle: TextStyle(fontFamily: 'Geist', fontSize: 18, fontWeight: FontWeight.w600, color: ink),
     ),
     textTheme: const TextTheme(
       headlineMedium: TextStyle(fontWeight: FontWeight.w700, color: ink),
@@ -38,16 +43,16 @@ ThemeData nigehbanTheme() {
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: Colors.white,
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
-      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFCBD5E1))),
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD4D4D4))),
+      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFD4D4D4))),
       focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: navy, width: 2)),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: navy,
         foregroundColor: Colors.white,
-        minimumSize: const Size.fromHeight(54),
-        textStyle: const TextStyle(fontFamily: 'BeVietnamPro', fontSize: 16, fontWeight: FontWeight.w600),
+        minimumSize: const Size.fromHeight(52),
+        textStyle: const TextStyle(fontFamily: 'Geist', fontSize: 16, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
@@ -55,17 +60,24 @@ ThemeData nigehbanTheme() {
       style: OutlinedButton.styleFrom(
         foregroundColor: navy,
         minimumSize: const Size.fromHeight(52),
-        side: const BorderSide(color: navy),
-        textStyle: const TextStyle(fontFamily: 'BeVietnamPro', fontSize: 16, fontWeight: FontWeight.w600),
+        side: const BorderSide(color: line),
+        textStyle: const TextStyle(fontFamily: 'Geist', fontSize: 16, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     ),
     cardTheme: CardThemeData(
       color: Colors.white,
       elevation: 0,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: Color(0xFFE2E8F0))),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: const BorderSide(color: line)),
       margin: EdgeInsets.zero,
     ),
+    navigationBarTheme: const NavigationBarThemeData(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: Color(0xFFEDEDED),
+      elevation: 0,
+    ),
+    dividerTheme: const DividerThemeData(color: line, space: 1),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
   );
 }

@@ -140,12 +140,29 @@ class _TripPageState extends State<TripPage> {
     if (pin == null || !mounted) return;
     try {
       final r = await cloud.rpc('finish_trip', params: {'trip': id, 'pin': pin}) as String;
+      if (r == 'ok' && !confirmed && trip.preRecord) unawaited(clearRecording());
       if (r == 'ok' || r == 'gone') return close();
       if (r == 'duress') return close(); // dabao wala PIN: khamoshi se alert, user ko "khatam" dikhao
       if (r == 'wait' && mounted) return toast(context, 'Bohat ghalat PIN. 1 minute baad dobara.', bad: true);
       if (mounted) toast(context, 'PIN ghalat hai', bad: true);
     } catch (e) {
       if (mounted) toast(context, explain(e), bad: true);
+    }
+  }
+
+  /// Khairiyat se pohanche: pehle se hui recording ki files mita dein. Alert laga ho to cloud khud rok deta hai.
+  Future<void> clearRecording() async {
+    try {
+      await recorder.stop();
+      final store = cloud.storage.from('evidence');
+      // Ek dafa mein 100 files aati hain, lambi recording mein kai chakkar lagte hain.
+      for (var turn = 0; turn < 20; turn++) {
+        final files = await store.list(path: '$myId/$id');
+        if (files.isEmpty) break;
+        await store.remove([for (final f in files) '$myId/$id/${f.name}']);
+      }
+    } catch (e) {
+      debugPrint('Recording nahi miti: $e');
     }
   }
 

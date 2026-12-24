@@ -5,6 +5,7 @@
 Built for CodeStorm Hack Day Karachi (Mehfooz track). Prototype work started on 24 Dec 2026; the current version (2.x) was built and tested on 24–25 Dec 2026 with the help of an AI coding assistant (Claude).
 
 - **Live website:** https://nigehban-kappa.vercel.app
+- **Try it without an account:** https://nigehban-kappa.vercel.app/demo (simulated trip, no real alerts)
 - **Android app download:** https://nigehban-kappa.vercel.app/download
 - **Android app source:** [`mobile/`](mobile) (Flutter)
 - **Family website source:** this folder's root (Next.js on Vercel: `app/`, `components/`, `lib/`)
@@ -37,7 +38,11 @@ On an alert, the app uploads photos from the back and front camera and 10-second
 
 ## How AI is used
 
-On the website, a family member can press **AI report** on an alert. The server (never the browser) sends the alert's photos, audio clips, time and locations to **Google Gemini** and gets back a structured report in Roman Urdu: summary, time, place, what was heard, number of people, clothing, vehicle, weapon mentioned, and how clear the evidence is. The prompt forbids identifying anyone and tells the model to write "maloom nahi" (unknown) when unsure. The report can be printed or saved as PDF for the police. The original photos and audio are always shown next to it.
+On the website, a family member can press **AI report** on an alert. The server (never the browser) sends the alert's photos, audio clips, time and locations to **Google Gemini** and gets back a structured report in Roman Urdu: summary, time, place, what was heard, number of people, clothing, vehicle, weapon mentioned, and how clear the evidence is. The prompt forbids identifying anyone and tells the model to write "maloom nahi" (unknown) when unsure. The report can be printed, saved as PDF or shared on WhatsApp. If Gemini is unavailable, the trip's plain facts are shown instead. The original photos and audio stay one tab away.
+
+## First-time guide
+
+The website, the demo and the app each open a short step-by-step tour for new users, and it can be replayed from the **Guide** button. The app also has a practice screen for the 3-tap signal that alerts nobody.
 
 ## Privacy and security
 
@@ -63,11 +68,14 @@ Flutter (Android), Next.js 16 + React 19, Supabase (Postgres, Auth, Storage, Rea
 2. **Website:** deploy the repository root on Vercel with these environment variables (see [`.env.example`](.env.example)): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_KEY` (publishable key), `GEMINI_API_KEY`. Optional `DATABASE_URL` runs `setup.sql` on every deploy.
 3. **App:** in `mobile/`, copy `env.example.json` to `env.json`, fill in the same URL and key and the website address, then
    `flutter build apk --release --dart-define-from-file=env.json`
+   To publish it on the website, build with `--split-per-abi` and copy the arm64 file to `public/nigehban.apk` and the armeabi-v7a file to `public/nigehban-arm32.apk`.
 4. **Email alerts (optional):** add a Brevo API key, sender email and site URL to the `app_config` table (see the comment in `setup.sql`).
 
 ## Honest status
 
 Tested: 54 automated database checks; the full flow on an Android emulator (sign up, link a guardian by code, trip, 3-tap alert, photos and audio uploaded, alert notification on the guardian's phone, cloud alert when the phone goes silent); the website in Chrome (linking by code, live alert, evidence, report with a mocked Gemini). The earlier version ran on a real phone against hosted Supabase.
+
+The 2.2 redesign (website and app) was checked in Chrome against a mock backend and by the GitHub Actions build; the app changes have not yet been run on a real phone.
 
 Not yet proven: the power-menu alert on real phones (some brands may block it), photos are taken only while the app's trip screen is open, email alerts and Gemini were not tested end-to-end with live keys, and the app is distributed as an APK, not through the Play Store. Nigehban does not replace the police: in danger, call 15.
 

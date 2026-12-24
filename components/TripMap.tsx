@@ -20,14 +20,17 @@ export default function TripMap({ points, alarm }: { points: Point[]; alarm: boo
     }).addTo(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
+    // Panel ka size badle (phone ghumana, tab) to naqsha poora bhara rahe.
+    const size = new ResizeObserver(() => m.invalidateSize());
+    size.observe(box.current!);
     placed.current = false;
-    return () => { m.remove(); map.current = null; };
+    return () => { size.disconnect(); m.remove(); map.current = null; };
   }, []);
 
   useEffect(() => {
     const last = points.at(-1);
     if (!map.current || !layer.current || !last) return;
-    const color = alarm ? "#d64545" : "#14213d";
+    const color = alarm ? "#d93036" : "#171717";
     layer.current.clearLayers();
     L.polyline(points.map((p) => [p.lat, p.lng] as L.LatLngTuple), { color, weight: 4 }).addTo(layer.current);
     if (last.accuracy) L.circle([last.lat, last.lng], { radius: last.accuracy, color, weight: 1, fillOpacity: 0.1 }).addTo(layer.current);
