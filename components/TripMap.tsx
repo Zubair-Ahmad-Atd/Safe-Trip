@@ -27,7 +27,7 @@ export default function TripMap({ points, alarm }: { points: Point[]; alarm: boo
   useEffect(() => {
     const last = points.at(-1);
     if (!map.current || !layer.current || !last) return;
-    const color = alarm ? "#c62828" : "#0b6e4f";
+    const color = alarm ? "#d64545" : "#14213d";
     layer.current.clearLayers();
     L.polyline(points.map((p) => [p.lat, p.lng] as L.LatLngTuple), { color, weight: 4 }).addTo(layer.current);
     if (last.accuracy) L.circle([last.lat, last.lng], { radius: last.accuracy, color, weight: 1, fillOpacity: 0.1 }).addTo(layer.current);
