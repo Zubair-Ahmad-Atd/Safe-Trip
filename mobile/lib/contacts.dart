@@ -131,11 +131,9 @@ class _ContactTile extends StatelessWidget {
                   Clipboard.setData(ClipboardData(text: code));
                   toast(context, 'Code copy ho gaya');
                 },
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                child: Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                   const Pill('Code ka intezar', color: Color(0xFFB7791F)),
-                  const SizedBox(width: 8),
                   Text(code, style: const TextStyle(fontFamily: 'monospace', fontWeight: FontWeight.w700, letterSpacing: 1.5)),
-                  const SizedBox(width: 4),
                   const Icon(Icons.copy, size: 14, color: muted),
                 ]),
               ),

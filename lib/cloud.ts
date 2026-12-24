@@ -59,7 +59,7 @@ export function cloud(): SupabaseClient {
   return client;
 }
 
-export const APK_URL = process.env.NEXT_PUBLIC_APK_URL || "";
+export const APK_URL = process.env.NEXT_PUBLIC_APK_URL || "/nigehban.apk";
 
 export const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString("en-PK", { hour: "numeric", minute: "2-digit" });

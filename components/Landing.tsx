@@ -1,6 +1,6 @@
 import AuthCard from "@/components/AuthCard";
 import Logo from "@/components/Logo";
-import { APK_URL } from "@/lib/cloud";
+
 
 const STEPS = [
   ["1", "Ghar walon ko jorein", "App mein Ammi, Abbu ya bhai ko add karein. Unhein ek code jata hai; code dalte hi wo aap ke nigehban ban jate hain."],
@@ -37,7 +37,7 @@ export default function Landing() {
             photo aur awaaz foran pohanch jati hai.
           </p>
           <div className="cta">
-            {APK_URL && <a className="amber" href={APK_URL}>Android app download karein</a>}
+            <a className="amber" href="/download">Android app download karein</a>
             <a className="ghost" href="#kaise">Kaise kaam karta hai</a>
           </div>
           <p className="hint">Ghar wale hain aur code mila hai? Account bana kar code dalein, bas.</p>

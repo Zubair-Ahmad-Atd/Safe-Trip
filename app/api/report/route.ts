@@ -3,6 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 // AI report: sirf server par chalta hai, taake Gemini ki key browser tak na pohanche.
 // Zaroori env: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_KEY, GEMINI_API_KEY.
 
+// Vercel par function ko 60 second tak chalne do (photo + audio ke saath AI ko waqt lagta hai).
+export const maxDuration = 60;
+
 const GEMINI_BASE = process.env.GEMINI_BASE ?? "https://generativelanguage.googleapis.com/v1beta";
 const MODELS = [process.env.GEMINI_MODEL, "gemini-3.8-flash", "gemini-flash-latest"].filter(Boolean) as string[];
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -19,23 +22,43 @@ function tooMany(user: string) {
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
 const PROMPT = `Tum ek madadgaar ho jo khatre mein phanse shakhs ke ghar walon aur police ke liye saaf report likhta hai.
-Neeche safar ki maloomat, photos aur audio ke tukre hain. Inhein dekh kar Roman Urdu mein report likho, isi tarteeb se:
-
-Waqt:
-Jagah:
-Kya hua:
-Jo suna gaya (audio ka khulasa, zaroori jumle quotes mein):
-Kitne log lagte hain:
-Hulya (kapre, helmet, rang):
-Gaari ya bike (rang, qism, number plate agar saaf ho):
-Hathyar ka zikr ya nazar aaya:
-Yaqeen: (audio kitna saaf, photo kitni saaf)
+Neeche safar ki maloomat, photos aur audio ke tukre hain. Inhein dekh kar Roman Urdu mein report likho.
+Har field ek ya do chhoti lines ho. "khulasa" mein 2-3 lines mein poori baat.
 
 Usool, zaroor maano:
 - Jo saaf nazar ya sunai na de, wahan "maloom nahi" likho. Andaza mat lagao.
 - Kisi ki pehchan mat karo, naam ya qaumiyat mat batao, sirf hulya likho.
 - Photo kaali ya dhundli ho to bas itna likho.
 - Chhoti, saaf lines. Koi markdown, star ya heading symbol nahi.`;
+
+const FIELDS: [string, string][] = [
+  ["khulasa", "Khulasa"],
+  ["waqt", "Waqt"],
+  ["jagah", "Jagah"],
+  ["kya_hua", "Kya hua"],
+  ["suna_gaya", "Jo suna gaya"],
+  ["log", "Kitne log"],
+  ["hulya", "Hulya"],
+  ["sawari", "Gaari ya bike"],
+  ["hathyar", "Hathyar"],
+  ["yaqeen", "Yaqeen"],
+];
+const SCHEMA = {
+  type: "OBJECT",
+  properties: Object.fromEntries(FIELDS.map(([k]) => [k, { type: "STRING" }])),
+  required: FIELDS.map(([k]) => k),
+};
+
+/** JSON report ko saaf text bana do (copy/print ke liye), aur sections bhi wapas do. */
+function shape(raw: string) {
+  try {
+    const obj = JSON.parse(raw) as Record<string, string>;
+    const sections = FIELDS.map(([k, label]) => ({ label, text: String(obj[k] ?? "maloom nahi").trim() || "maloom nahi" }));
+    return { sections, report: sections.map((x) => `${x.label}: ${x.text}`).join("\n") };
+  } catch {
+    return { sections: null, report: raw };
+  }
+}
 
 export async function POST(request: Request) {
   const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -98,23 +121,36 @@ Saath: ${photos.length} photo, ${clips.length} audio tukre (har ek taqreeban 10 
   }
 
   let lastError = "AI se jawab nahi aaya";
-  for (const model of MODELS) {
+  // Gemini 3 mein maxOutputTokens ke andar "sochne" wale tokens bhi gine jate hain. Pehle 1200 ki had
+  // thi, is liye report aadhi ya khali aati thi. Ab had bari hai aur sochna "low" par.
+  const attempts = MODELS.flatMap((model) => [{ model, thinking: true }, { model, thinking: false }]);
+  for (const { model, thinking } of attempts) {
+    const generationConfig: Record<string, unknown> = {
+      maxOutputTokens: 8192,
+      responseMimeType: "application/json",
+      responseSchema: SCHEMA,
+      ...(thinking ? { thinkingConfig: { thinkingLevel: "low" } } : {}),
+    };
     const res = await fetch(`${GEMINI_BASE}/models/${encodeURIComponent(model)}:generateContent`, {
       method: "POST",
       headers: { "content-type": "application/json", "x-goog-api-key": gemini },
-      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig: { temperature: 0.2, maxOutputTokens: 1200 } }),
-      signal: AbortSignal.timeout(60_000),
+      body: JSON.stringify({ contents: [{ role: "user", parts }], generationConfig }),
+      signal: AbortSignal.timeout(55_000),
     }).catch((e) => new Response(JSON.stringify({ error: { message: String(e) } }), { status: 599 }));
     const out = await res.json().catch(() => ({}));
     if (res.ok) {
-      const text = out?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("").trim();
-      if (text) return Response.json({ report: text, model });
-      lastError = "AI ne khali jawab diya";
-      break;
+      const cand = out?.candidates?.[0];
+      const text = cand?.content?.parts?.filter((p: { thought?: boolean }) => !p.thought)
+        .map((p: { text?: string }) => p.text ?? "").join("").trim();
+      if (text) return Response.json({ ...shape(text), model });
+      lastError = cand?.finishReason === "SAFETY" ? "AI ne is saboot par report se inkar kiya" : "AI ne khali jawab diya";
+      continue;
     }
     lastError = out?.error?.message ?? `AI error ${res.status}`;
-    if (res.status !== 404) break; // model nahi mila to agla model; warna ruk jao
+    console.error(`report: ${model} (thinking=${thinking}) -> ${res.status}: ${lastError}`);
+    if (res.status === 401 || res.status === 403 || res.status === 429) break; // key ya had ka masla: agla model bhi nahi chalega
   }
   if (/quota|rate|429/i.test(lastError)) return fail(429, "AI ki muft had poori ho gayi. Thori der baad dobara koshish karein.");
-  return fail(502, `Report nahi bani: ${lastError}`);
+  if (/api key|permission|unauthorized|forbidden/i.test(lastError)) return fail(502, "AI ki key ghalat hai ya band hai. Vercel mein GEMINI_API_KEY check karein.");
+  return fail(502, "Report abhi nahi ban saki. Thori dair baad dobara koshish karein.");
 }

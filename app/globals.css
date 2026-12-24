@@ -163,3 +163,11 @@ figcaption, small { font-size: .8rem; }
   .hero { grid-template-columns: 1fr; }
   .l-top nav a:not(.ghost) { display: none; }
 }
+.report-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .6rem; margin: .75rem 0; }
+.report-grid > div { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: .7rem .85rem; }
+.report-grid > div.wide { grid-column: 1 / -1; background: #fff8eb; border-color: #f7d79a; }
+.report-grid dt { font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.report-grid dd { margin: .2rem 0 0; }
+.amber.big { min-height: 54px; font-size: 1.05rem; padding: 0 1.6rem; }
+.steps-list li { margin-bottom: .7rem; }
+.doc code { background: #eef2f8; padding: .1rem .35rem; border-radius: 6px; }

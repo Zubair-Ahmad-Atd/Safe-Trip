@@ -62,7 +62,7 @@ class _OnboardingState extends State<Onboarding> {
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                     Container(
                       height: 120, width: 120,
-                      decoration: BoxDecoration(color: amber.withValues(alpha: 0.14), shape: BoxShape.circle),
+                      decoration: BoxDecoration(color: navySoft, shape: BoxShape.circle),
                       child: Icon(s.icon, size: 56, color: amber),
                     ),
                     const SizedBox(height: 32),

@@ -40,3 +40,15 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 !.env.example
+
+# Mobile app secrets and build output: never commit
+mobile/env.json
+mobile/env.local.json
+mobile/android/key.properties
+*.jks
+*.keystore
+mobile/build/
+mobile/.dart_tool/
+*.apk
+!public/nigehban.apk
+!public/nigehban-arm32.apk

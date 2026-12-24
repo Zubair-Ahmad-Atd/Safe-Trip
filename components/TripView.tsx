@@ -128,6 +128,7 @@ export default function TripView({ trip, mine, onChange }: { trip: Trip; mine: b
 
 function Report({ trip, count }: { trip: Trip; count: number }) {
   const [text, setText] = useState<string | null>(null);
+  const [sections, setSections] = useState<{ label: string; text: string }[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -144,6 +145,7 @@ function Report({ trip, count }: { trip: Trip; count: number }) {
       const body = await res.json();
       if (!res.ok) throw new Error(body.error ?? "Report nahi bani");
       setText(body.report);
+      setSections(body.sections ?? null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -163,7 +165,15 @@ function Report({ trip, count }: { trip: Trip; count: number }) {
       {error && <p className="error" role="alert">{error}</p>}
       {text && (
         <>
-          <pre className="report-text">{text}</pre>
+          {sections ? (
+            <dl className="report-grid">
+              {sections.map((x) => (
+                <div key={x.label} className={x.label === "Khulasa" ? "wide" : ""}><dt>{x.label}</dt><dd>{x.text}</dd></div>
+              ))}
+            </dl>
+          ) : (
+            <pre className="report-text">{text}</pre>
+          )}
           <p className="muted small">AI ne tayyar ki hai. Asli photos aur audio saath dekhein. Ye kisi ki pehchan nahi karti.</p>
         </>
       )}
